@@ -45,7 +45,7 @@ func (a *app) printRecords(recs []model.Record, o listOptions) {
 		nameW = max(nameW, utf8.RuneCountInString(r.Name))
 		ttlW = max(ttlW, len(humanTTL(r.TTL)))
 	}
-	width := a.terminalWidth()
+	width := a.out.width()
 	others := 2 + idW + 2 + 2 + ttlW + 2
 	if !o.wide {
 		nameW = min(nameW, max(nameMin, width-others-valueMin-1))
@@ -101,11 +101,12 @@ func (a *app) printRecords(recs []model.Record, o listOptions) {
 	a.out.println(a.out.dim(summary))
 }
 
-func (a *app) terminalWidth() int {
+// width is the width of the terminal.
+func (p *printer) width() int {
 	if n, err := strconv.Atoi(os.Getenv("COLUMNS")); err == nil && n > 0 {
 		return n
 	}
-	if f, ok := a.out.w.(*os.File); ok {
+	if f, ok := p.w.(*os.File); ok {
 		if w, _, err := term.GetSize(int(f.Fd())); err == nil && w > 0 {
 			return w
 		}

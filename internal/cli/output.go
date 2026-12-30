@@ -42,10 +42,10 @@ func (p *printer) style(code, s string) string {
 }
 
 func (p *printer) bold(s string) string   { return p.style("1", s) }
-func (p *printer) dim(s string) string    { return p.style("2", s) }
-func (p *printer) red(s string) string    { return p.style("31", s) }
+func (p *printer) dim(s string) string    { return p.style(styleDim, s) }
+func (p *printer) red(s string) string    { return p.style(styleRed, s) }
 func (p *printer) green(s string) string  { return p.style("32", s) }
-func (p *printer) yellow(s string) string { return p.style("33", s) }
+func (p *printer) yellow(s string) string { return p.style(styleYellow, s) }
 
 // printJSON writes indented JSON. When piped it is plain ASCII (\uXXXX escapes),
 // so it is valid whatever the reader's encoding.

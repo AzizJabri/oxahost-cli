@@ -81,7 +81,7 @@ func TestDNSWrites(t *testing.T) {
 		t.Errorf("deleted %+v", rec)
 	}
 	run("dns", "add", "example.tn", "-t", "TXT", "-n", "x", "-c", "y", "--ttl", "300").expect(t, 1, "TTL must be one of")
-	run("dns", "add", "example.tn", "-t", "TXT").expect(t, 1, `required flag(s) "content", "name" not set`)
+	run("dns", "add", "example.tn", "-t", "TXT").expect(t, 1, `required flag(s) "name", "content" not set`)
 }
 
 func TestDNSUpdate(t *testing.T) {

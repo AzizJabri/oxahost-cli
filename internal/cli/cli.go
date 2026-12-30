@@ -25,6 +25,8 @@ import (
 var Version string
 
 func init() {
+	cobra.EnableCommandSorting = false // listed in the order they are added
+
 	if Version != "" {
 		return
 	}
@@ -76,21 +78,33 @@ type app struct {
 
 	baseURL, portalURL string
 	json               bool
+	started            bool // the command line was fine and the command runs
 }
 
 // Run executes the command line and returns the exit code.
 func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	a := &app{in: bufio.NewReader(stdin), stdin: stdin, out: newPrinter(stdout), err: newPrinter(stderr)}
+	return a.run(ctx, args)
+}
+
+func (a *app) run(ctx context.Context, args []string) int {
 	root := a.rootCmd()
 	root.SetArgs(args)
-	root.SetIn(stdin)
-	root.SetOut(stdout)
-	root.SetErr(stderr)
-	err := root.ExecuteContext(ctx)
-	if err != nil {
+	root.SetIn(a.stdin)
+	root.SetOut(a.out.w)
+	root.SetErr(a.err.w)
+	cmd, err := root.ExecuteContextC(ctx)
+	switch {
+	case err == nil:
+		return 0
+	case a.started:
 		return a.report(err)
 	}
-	return 0
+	if width := a.err.boxWidth(); width > 0 {
+		a.err.usageError(cmd, err, width)
+		return exitError
+	}
+	return a.report(fmt.Errorf("%w\nSee `%s --help`", err, cmd.CommandPath()))
 }
 
 // report prints an error and returns its exit code.
@@ -128,9 +142,7 @@ func (a *app) rootCmd() *cobra.Command {
 	root.Version = Version
 	root.SetVersionTemplate("oxahost {{.Version}}\n")
 	root.SilenceErrors, root.SilenceUsage = true, true
-	root.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
-		return fmt.Errorf("%w\nSee `%s --help`", err, cmd.CommandPath())
-	})
+	a.setHelp(root)
 	flags := root.PersistentFlags()
 	flags.StringVar(&a.baseURL, "base-url", hostbill.DefaultURL, "API base `URL`; any HostBill User API works (env OXAHOST_BASE_URL)")
 	flags.StringVar(&a.portalURL, "portal-url", portal.DefaultURL, "client-area `URL` used by browser logins (env OXAHOST_PORTAL_URL)")
@@ -140,14 +152,31 @@ func (a *app) rootCmd() *cobra.Command {
 		fromEnv(cmd, "portal-url", "OXAHOST_PORTAL_URL")
 	}
 	root.AddCommand(a.loginCmd(), a.logoutCmd(), a.whoamiCmd(), a.domainsCmd(), a.dnsCmd())
+	a.prepare(root)
 	return root
+}
+
+// prepare makes cmd and its subcommands list their options in the order they were
+// defined, and note when they start.
+func (a *app) prepare(cmd *cobra.Command) {
+	cmd.Flags().SortFlags = false
+	cmd.PersistentFlags().SortFlags = false
+	for _, sub := range cmd.Commands() {
+		a.prepare(sub)
+	}
+	if run := cmd.RunE; !cmd.HasSubCommands() {
+		cmd.RunE = func(cmd *cobra.Command, args []string) error {
+			a.started = true
+			return run(cmd, args)
+		}
+	}
 }
 
 // group is a command that only holds other commands.
 func group(use, short string) *cobra.Command {
 	return &cobra.Command{Use: use, Short: short, RunE: func(cmd *cobra.Command, args []string) error {
 		if len(args) > 0 {
-			return fmt.Errorf("unknown command %q\nSee `%s --help`", args[0], cmd.CommandPath())
+			return fmt.Errorf("unknown command %q", args[0])
 		}
 		return cmd.Help()
 	}, Args: cobra.ArbitraryArgs}

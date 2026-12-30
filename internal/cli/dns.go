@@ -204,7 +204,7 @@ func (a *app) dnsUpdateCmd() *cobra.Command {
 		Use:   "update DOMAIN RECORD_ID",
 		Short: "Update a record; unspecified fields keep their current values",
 		Long: "Update a record; unspecified fields keep their current values.\n\n" +
-			"RECORD_ID is shown by `oxahost dns list`. Ids can change when the zone changes, so the record is\n" +
+			"RECORD_ID is shown by `oxahost dns list`. Ids can change when the zone changes, so the record is " +
 			"shown for confirmation first. For scripts, `oxahost dns set` (match by name + type) is safer.",
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
