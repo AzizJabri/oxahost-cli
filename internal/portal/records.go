@@ -26,6 +26,10 @@ type Records struct {
 	zone model.Zone
 	// unchecked: zone is a remembered location that was not yet seen to be right.
 	unchecked bool
+	last      []model.Record // the zone when it was last read
+
+	// BeforeWrite, if set, gets the whole zone before the first change to it.
+	BeforeWrite func([]model.Record)
 }
 
 // Records returns the record manager of the DNS zone with this name.
@@ -49,6 +53,22 @@ func (m *Records) Backend() string { return "client area" }
 // all reads the zone. Every write starts with it, so a remembered location is
 // always checked before anything is changed.
 func (m *Records) all(ctx context.Context) ([]model.Record, error) {
+	recs, err := m.read(ctx)
+	if err == nil {
+		m.last = slices.Clone(recs)
+	}
+	return recs, err
+}
+
+// writing is called right before a change is sent.
+func (m *Records) writing() {
+	if m.BeforeWrite != nil {
+		m.BeforeWrite(slices.Clone(m.last))
+		m.BeforeWrite = nil
+	}
+}
+
+func (m *Records) read(ctx context.Context) ([]model.Record, error) {
 	recs, err := m.c.zoneRecords(ctx, m.zone)
 	if !m.unchecked || err != nil && !errors.Is(err, model.ErrAPI) {
 		return recs, err
@@ -163,6 +183,7 @@ func (m *Records) add(ctx context.Context, f model.Fields, before []model.Record
 		return nil, err
 	}
 
+	m.writing()
 	answer, err := m.c.post(ctx, path, sent.values(form))
 	if err != nil {
 		return nil, err
@@ -261,6 +282,7 @@ func (m *Records) update(ctx context.Context, cur model.Record, f model.Fields) 
 		return nil, err
 	}
 
+	m.writing()
 	answer, err := m.c.post(ctx, cur.EditPath, sent.values(form))
 	if err != nil {
 		return nil, err
@@ -296,6 +318,7 @@ func (m *Records) Delete(ctx context.Context, id string, seen *model.Record) (an
 		}
 		return n
 	}
+	m.writing()
 	answer, _, err := m.c.fetch(ctx, http.MethodGet, cur.DeletePath, nil)
 	if err != nil {
 		return nil, err
