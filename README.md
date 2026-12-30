@@ -8,42 +8,43 @@ domains and DNS records from your terminal, without the web panel.
 
 ## Install
 
-`oxahost` is a single file with nothing else to install. Only `oxahost login`
-needs a browser: Chrome, Edge, Brave or Chromium.
+**Linux and macOS**
 
-**Windows** (PowerShell):
+```bash
+curl -fsSL https://raw.githubusercontent.com/AzizJabri/oxahost-cli/main/install.sh | sh
+```
+
+**Windows** (PowerShell)
 
 ```powershell
-$dir = "$env:LOCALAPPDATA\Programs\oxahost"
-$arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "amd64" }
-Invoke-WebRequest -UseBasicParsing "https://github.com/AzizJabri/oxahost-cli/releases/latest/download/oxahost_windows_$arch.zip" -OutFile "$env:TEMP\oxahost.zip"
-Expand-Archive "$env:TEMP\oxahost.zip" $dir -Force
-[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$dir", "User")
+irm https://raw.githubusercontent.com/AzizJabri/oxahost-cli/main/install.ps1 | iex
 ```
 
-Then open a new terminal. To update, run the first four lines again.
+Run the same line again to update. You can read the scripts first:
+[install.sh](install.sh), [install.ps1](install.ps1). They download the latest
+[release](https://github.com/AzizJabri/oxahost-cli/releases) from GitHub, verify
+its checksum and install a single file for your user only, without admin rights.
 
-**Linux and macOS**:
+**With [Go](https://go.dev/dl/)**: `go install github.com/AzizJabri/oxahost-cli/cmd/oxahost@latest`
+
+`oxahost login` also needs Chrome, Edge, Brave or Chromium.
+
+<details>
+<summary>Options and uninstalling</summary>
+
+Set `OXAHOST_VERSION` (e.g. `0.1.0`) or `OXAHOST_INSTALL_DIR` before running the
+script to choose a version or a folder:
 
 ```bash
-os=$(uname -s | tr '[:upper:]' '[:lower:]')
-arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-mkdir -p ~/.local/bin
-curl -fsSL "https://github.com/AzizJabri/oxahost-cli/releases/latest/download/oxahost_${os}_${arch}.tar.gz" | tar -xz -C ~/.local/bin oxahost
+curl -fsSL https://raw.githubusercontent.com/AzizJabri/oxahost-cli/main/install.sh | OXAHOST_VERSION=0.1.0 sh
 ```
 
-`~/.local/bin` must be on your `PATH`. Run it again to update.
+To uninstall, run `oxahost logout`, then delete the program
+(`~/.local/bin/oxahost`, or the folder `%LOCALAPPDATA%\Programs\oxahost` on
+Windows) and `~/.config/oxahost`. On Windows, also remove the folder from your
+user PATH.
 
-**With [Go](https://go.dev/dl/)**, on any system:
-
-```bash
-go install github.com/AzizJabri/oxahost-cli/cmd/oxahost@latest
-```
-
-Or download a file yourself from the
-[releases page](https://github.com/AzizJabri/oxahost-cli/releases), which also has
-`checksums.txt`. The files are not signed, so Windows or macOS may warn about one
-downloaded with a browser.
+</details>
 
 ## Logging in
 
