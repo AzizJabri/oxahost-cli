@@ -121,6 +121,8 @@ full names like `www.example.tn.` are accepted too.
 * `--json` prints JSON on stdout; messages and questions go to stderr.
 * Prefer `dns set`: it finds the record by name and type, does nothing when the
   record is already right, and is safe to repeat.
+* Help and results are in colour on a terminal and plain text when piped. Set
+  `NO_COLOR=1` to turn colours off.
 * `dns update` and `dns delete` ask first. Without a terminal to answer, they
   change nothing; pass `--yes` to skip the question.
 * Exit codes: `0` done, `1` error, `2` not logged in or session expired (a person
