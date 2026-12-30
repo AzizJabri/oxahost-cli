@@ -206,34 +206,18 @@ func (c *Client) fetch(ctx context.Context, method, path string, form url.Values
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", false, NetworkError(ctx, err)
+		return "", false, model.NetworkError(ctx, err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxPageSize))
 	if err != nil {
-		return "", false, NetworkError(ctx, err)
+		return "", false, model.NetworkError(ctx, err)
 	}
 	if resp.StatusCode >= 400 {
 		return "", false, model.Errorf(model.ErrAPI, "HTTP %d for %s", resp.StatusCode,
 			reToken.ReplaceAllString(path, "security_token=***"))
 	}
 	return string(body), resp.StatusCode >= 300 && resp.Header.Get("Location") != "", nil
-}
-
-// NetworkError describes a failed request without its URL, which may hold a
-// security token. Cancellation is passed through.
-func NetworkError(ctx context.Context, err error) error {
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-	var ue *url.Error
-	if errors.As(err, &ue) {
-		if ue.Timeout() {
-			return model.Errorf(model.ErrNetwork, "the server did not answer in time")
-		}
-		err = ue.Err
-	}
-	return model.Errorf(model.ErrNetwork, "%v", err)
 }
 
 // page GETs an authenticated page.

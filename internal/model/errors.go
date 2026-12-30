@@ -1,8 +1,10 @@
 package model
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"net/url"
 )
 
 // Error kinds. Test for them with errors.Is.
@@ -40,3 +42,19 @@ type MFARequiredError struct {
 }
 
 func (e *MFARequiredError) Error() string { return "Multi-factor authentication required" }
+
+// NetworkError describes a failed request without its URL, which may hold a
+// security token. Cancellation is passed through.
+func NetworkError(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		if ue.Timeout() {
+			return Errorf(ErrNetwork, "the server did not answer in time")
+		}
+		err = ue.Err
+	}
+	return Errorf(ErrNetwork, "%v", err)
+}
