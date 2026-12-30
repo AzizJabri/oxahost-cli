@@ -8,7 +8,7 @@ import (
 )
 
 // The commands in the skill for AI agents must be valid: without a login they
-// get as far as asking for one.
+// get as far as asking for one, or need none.
 func TestSkillCommands(t *testing.T) {
 	isolate(t)
 	skill, err := os.ReadFile("../../skills/oxahost/SKILL.md")
@@ -21,7 +21,7 @@ func TestSkillCommands(t *testing.T) {
 	}
 	for _, line := range lines {
 		command, _, _ := strings.Cut(line[1], " #")
-		if r := run(strings.Fields(strings.ReplaceAll(command, "'", ""))...); r.code != exitAuth {
+		if r := run(strings.Fields(strings.ReplaceAll(command, "'", ""))...); r.code == exitError {
 			t.Errorf("oxahost %s: exit code %d: %s", command, r.code, r.stderr)
 		}
 	}

@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/AzizJabri/oxahost-cli/main/install.
 
 To uninstall, run `oxahost logout`, then delete the program
 (`~/.local/bin/oxahost`, or the folder `%LOCALAPPDATA%\Programs\oxahost` on
-Windows) and `~/.config/oxahost`. On Windows, also remove the folder from your
+Windows) and `~/.config/oxahost`, which also holds the automatic backups. On Windows, also remove the folder from your
 user PATH.
 
 </details>
@@ -81,7 +81,7 @@ unattended DNS changes, host the DNS zone at a provider with an API.
 
 On a machine without a browser **behind the same public IP address** (a
 container, a VM, a server at home) you can pass a session in the environment.
-It is used directly and nothing is written to disk:
+It is used directly and never written to disk (backups of a zone you change are):
 
 ```bash
 export OXAHOST_COOKIE="<SESSIDc499 value>"
@@ -109,12 +109,37 @@ oxahost dns add example.tn -t SRV -n _sip._tcp -c "5 5060 sip.example.tn" -p 10
 oxahost dns update example.tn 42 -c 203.0.113.20   # shows the record, asks, keeps other fields
 oxahost dns delete example.tn 42                   # asks first; -y to skip
 
+oxahost dns backup example.tn                      # all records, to a file
+oxahost dns restore example.tn                     # list the automatic backups
+oxahost dns restore example.tn FILE --dry-run      # what would change
+oxahost dns restore example.tn FILE                # shows the changes, asks
+
 oxahost logout
 oxahost completion --help                # shell completion
 ```
 
 Record names are relative to the zone (`www`, `_dmarc`, `@` for the apex);
 full names like `www.example.tn.` are accepted too.
+
+### Backup and restore
+
+**Before the first change a command makes, the whole zone is saved** in
+`~/.config/oxahost/backups`; the last 50 copies per domain are kept. This costs no
+extra requests. To undo something, restore the copy that the command named:
+
+```bash
+oxahost dns restore example.tn                                  # find it
+oxahost dns restore example.tn 20270105T101500.000Z --dry-run   # check
+oxahost dns restore example.tn 20270105T101500.000Z             # do it
+```
+
+`dns restore` adds missing records and gives changed ones their old value back.
+Records that are not in the backup are kept, unless you pass `--exact`, which
+deletes them. The SOA record and the domain's own NS records are never changed.
+If it stops halfway, run it again to do the rest.
+
+The panel only stores certain [TTLs](#dns-notes): an older record with, say, 14400
+comes back with the next lower one, 3600. Backups need a browser login, not `--api`.
 
 ### Scripts
 
@@ -156,6 +181,8 @@ for `oxahost` commands that change something.
 * **Every change is confirmed** by re-reading the zone, and only reported as done
   when the panel really stored what was sent. Panel errors (e.g. an invalid IP)
   are shown as they are.
+* The panel damages TXT values that contain double quotes (`"`). Such a write is
+  reported as failed, but leaves a wrong record behind to correct or delete.
 * The panel has no CAA records. SOA records can only be viewed. A record's type
   cannot be changed; delete it and add a new one.
 * Panels that split domains or zones over several pages are not handled: only the
@@ -189,6 +216,7 @@ for Windows, Linux and macOS.
 | Package | |
 |---|---|
 | `internal/cli` | commands and output |
+| `internal/backup` | zone backup files |
 | `internal/portal` | client area: page parsers, sessions, verified DNS writes |
 | `internal/portal/portaltest` | in-memory copy of the panel with made-up data, for tests |
 | `internal/browser` | browser login over the DevTools protocol |

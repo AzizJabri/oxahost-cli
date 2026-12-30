@@ -68,7 +68,8 @@ its value. If there is none, it creates one. If there are several, it fails.
   CNAME. Remove what is in the way only after the user agrees.
 
 `--ttl` accepts only 600, 3600, 43200, 86400 or 172800. Leave it out unless the
-user asks or the command says it is needed. SRV: `-p` is the priority and `-c` is
+user asks or the command says it is needed. TXT values must not contain double
+quotes (`"`): the panel damages them. SRV: `-p` is the priority and `-c` is
 `"WEIGHT PORT TARGET"`.
 
 ## Change one of several, or delete
@@ -85,10 +86,26 @@ These need a record id. **Ids are positions: any change can renumber them.**
    ```
 
 4. Check that the printed record is the one you meant. If it is not, tell the user
-   immediately, with the values needed to restore it.
+   immediately, and offer to undo it (see below).
 
 For several records, repeat all of step 3 for each one. Never reuse an old id. A
 record's type cannot be changed: delete it and add a new one.
+
+## Undo
+
+Every command that changes a zone first saves all its records and prints the name
+of that backup on stderr. If a change was wrong:
+
+```bash
+oxahost --json dns restore example.com                    # automatic backups, newest first
+oxahost --json dns restore example.com BACKUP --dry-run   # what restoring one would do
+oxahost --json dns restore example.com BACKUP --yes       # do it
+```
+
+Show the user the `changes` of the dry run and get a yes before using `--yes`: a
+restore also reverts anything else that changed since that backup. It keeps records
+that are not in the backup; `--exact` deletes them, so use it only if the user asks
+for exactly that. BACKUP may also be a file from `oxahost dns backup example.com`.
 
 ## Afterwards
 
