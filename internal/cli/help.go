@@ -12,6 +12,12 @@ import (
 // On a terminal, help and usage errors are drawn in coloured boxes. Anywhere else
 // (pipes, scripts, AI tools) they are cobra's plain text.
 
+const banner = `                    __               __
+  ____  _  ______ _/ /_  ____  _____/ /_
+ / __ \| |/_/ __ ` + "`" + `/ __ \/ __ \/ ___/ __/
+/ /_/ />  </ /_/ / / / / /_/ (__  ) /_
+\____/_/|_|\__,_/_/ /_/\____/____/\__/`
+
 // ANSI styles.
 const (
 	styleDim      = "2"
@@ -59,6 +65,14 @@ func (a *app) setHelp(root *cobra.Command) {
 
 func (p *printer) help(cmd *cobra.Command, width int) {
 	p.println("")
+	if !cmd.HasParent() {
+		for line := range strings.SplitSeq(banner, "\n") {
+			p.println(" " + p.style(styleName, line))
+		}
+		p.println("")
+		p.println(" " + p.dim("version "+cmd.Version))
+		p.println("")
+	}
 	p.usage(cmd)
 	p.println("")
 	text := cmd.Long

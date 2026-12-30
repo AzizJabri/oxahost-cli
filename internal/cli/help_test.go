@@ -20,6 +20,24 @@ func runTerminal(t *testing.T, width string, colour bool, args ...string) result
 	return result{code, out.String(), stderr.String()}
 }
 
+const bannerLine = `/ /_/ />  </ /_/ /`
+
+func TestBannerOnlyOnTheMainPage(t *testing.T) {
+	isolate(t)
+	for args, want := range map[string]bool{
+		"": true, "--help": true, "-h": true, "help": true,
+		"dns": false, "dns --help": false, "help dns": false, "dns set --help": false, "--version": false, "nope": false, "whoami": false,
+	} {
+		r := runTerminal(t, "80", false, strings.Fields(args)...)
+		if got := strings.Contains(r.out+r.stderr, bannerLine); got != want {
+			t.Errorf("oxahost %s: banner = %v, want %v", args, got, want)
+		}
+		if r := run(strings.Fields(args)...); strings.Contains(r.out+r.stderr, bannerLine) || strings.ContainsAny(r.out+r.stderr, "╭\x1b") {
+			t.Errorf("oxahost %s: not plain when piped:\n%s%s", args, r.out, r.stderr)
+		}
+	}
+}
+
 func TestHelpBoxes(t *testing.T) {
 	isolate(t)
 	r := runTerminal(t, "80", false, "dns", "set", "--help").expect(t, 0,
