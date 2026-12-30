@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -19,8 +20,19 @@ import (
 	"github.com/AzizJabri/oxahost-cli/internal/session"
 )
 
-// Version is the program's version. Releases may set it with -ldflags -X.
-var Version = "0.1.0"
+// Version is the program's version. Releases set it with -ldflags -X; otherwise
+// it comes from the build information that `go install` leaves.
+var Version string
+
+func init() {
+	if Version != "" {
+		return
+	}
+	Version = "dev"
+	if info, ok := debug.ReadBuildInfo(); ok && strings.HasPrefix(info.Main.Version, "v") {
+		Version = strings.TrimPrefix(info.Main.Version, "v")
+	}
+}
 
 // Exit codes.
 const (
