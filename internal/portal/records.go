@@ -24,15 +24,20 @@ import (
 type Records struct {
 	c    *Client
 	zone model.Zone
+	// unchecked: zone is a remembered location that was not yet seen to be right.
+	unchecked bool
 }
 
 // Records returns the record manager of the DNS zone with this name.
 func (c *Client) Records(ctx context.Context, domain string) (*Records, error) {
+	if zone, ok := c.cachedZone(model.NormalizeDomain(domain)); ok {
+		return &Records{c: c, zone: zone, unchecked: true}, nil
+	}
 	zone, err := c.findZone(ctx, domain)
 	if err != nil {
 		return nil, err
 	}
-	return &Records{c, zone}, nil
+	return &Records{c: c, zone: zone}, nil
 }
 
 // Domain is the name of the zone.
@@ -41,7 +46,21 @@ func (m *Records) Domain() string { return m.zone.Name }
 // Backend names the back end, for display.
 func (m *Records) Backend() string { return "client area" }
 
+// all reads the zone. Every write starts with it, so a remembered location is
+// always checked before anything is changed.
 func (m *Records) all(ctx context.Context) ([]model.Record, error) {
+	recs, err := m.c.zoneRecords(ctx, m.zone)
+	if !m.unchecked || err != nil && !errors.Is(err, model.ErrAPI) {
+		return recs, err
+	}
+	m.unchecked = false
+	if err == nil && slices.ContainsFunc(recs, func(r model.Record) bool { return r.Type == "SOA" && r.Name == "@" }) {
+		return recs, nil
+	}
+	// The zone was moved or deleted: look it up again.
+	if m.zone, err = m.c.findZone(ctx, m.zone.Name); err != nil {
+		return nil, err
+	}
 	return m.c.zoneRecords(ctx, m.zone)
 }
 
@@ -115,6 +134,11 @@ func (m *Records) add(ctx context.Context, f model.Fields, before []model.Record
 	if err != nil {
 		return nil, err
 	}
+	if before == nil {
+		if before, err = m.List(ctx, &rtype, &name); err != nil {
+			return nil, err
+		}
+	}
 	path := fmt.Sprintf("%s&act=add_record&dom=%d&type=%s", m.zone.ServicePath, m.zone.ZoneID, rtype)
 	form, err := m.form(ctx, path)
 	if err != nil {
@@ -139,11 +163,6 @@ func (m *Records) add(ctx context.Context, f model.Fields, before []model.Record
 		return nil, err
 	}
 
-	if before == nil {
-		if before, err = m.List(ctx, &rtype, &name); err != nil {
-			return nil, err
-		}
-	}
 	answer, err := m.c.post(ctx, path, sent.values(form))
 	if err != nil {
 		return nil, err

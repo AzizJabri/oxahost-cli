@@ -126,6 +126,9 @@ func (c *Client) UseSession(ctx context.Context, s *session.Cookie, verify bool)
 				"(wrong cookie, expired, or a different User-Agent or public IP address)")
 		}
 	}
+	if err := c.forgetZones(); err != nil {
+		return err
+	}
 	if c.store != nil {
 		return c.store.SaveCookie(c.baseURL, c.session)
 	}
@@ -163,6 +166,9 @@ func (c *Client) Logout(ctx context.Context) error {
 		}
 	}
 	c.setSession(nil)
+	if err := c.forgetZones(); err != nil {
+		return err
+	}
 	if c.store != nil {
 		return c.store.ClearCookie(c.baseURL)
 	}
@@ -323,6 +329,7 @@ func (c *Client) Zones(ctx context.Context) ([]model.Zone, error) {
 		}
 	}
 	c.zones = zones
+	c.cacheZones(zones)
 	return zones, nil
 }
 
