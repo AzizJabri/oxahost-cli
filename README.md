@@ -116,26 +116,34 @@ oxahost completion --help                # shell completion
 Record names are relative to the zone (`www`, `_dmarc`, `@` for the apex);
 full names like `www.example.tn.` are accepted too.
 
-### Scripts and AI agents
+### Scripts
 
 * `--json` prints JSON on stdout; messages and questions go to stderr.
-* Prefer `dns set`: it finds the record by name and type, does nothing when the
-  record is already right, and is safe to repeat.
-* Help and results are in colour on a terminal and plain text when piped. Set
-  `NO_COLOR=1` to turn colours off.
+* `dns set` finds the record by name and type, does nothing when it is already
+  right, and is safe to repeat. It **replaces** the value of a single match, so
+  use `dns add` for another TXT, MX or NS record with the same name.
 * `dns update` and `dns delete` ask first. Without a terminal to answer, they
   change nothing; pass `--yes` to skip the question.
 * Exit codes: `0` done, `1` error, `2` not logged in or session expired (a person
   must run `oxahost login`), `130` interrupted.
+* Help and results are in colour on a terminal and plain text when piped. Set
+  `NO_COLOR=1` to turn colours off.
 
-Something like this in an agent's instructions is enough:
+### AI agents
 
-```text
-Manage DNS with the `oxahost` command. Read with `oxahost --json dns list DOMAIN`.
-Create or change a record with `oxahost dns set DOMAIN -t TYPE -n NAME -c VALUE`.
-Never pass --yes to `dns delete` or `dns update` without asking me first.
-If a command exits with code 2, stop and ask me to run `oxahost login`.
-```
+[`skills/oxahost/SKILL.md`](skills/oxahost/SKILL.md) teaches an AI agent to use
+`oxahost` safely: read first, ask before replacing or deleting, and stop when you
+need to log in.
+
+* **Agents that support skills:** copy the `skills/oxahost` folder into the
+  agent's skills folder, e.g. `~/.claude/skills/` for Claude Code or
+  `~/.codex/skills/` for Codex.
+* **Anything else, including local models:** add the text of `SKILL.md` to the
+  system prompt or to your project's `AGENTS.md`. The model needs a tool that runs
+  shell commands.
+
+The rules are instructions, not a lock: keep your agent's own approval prompt on
+for `oxahost` commands that change something.
 
 ### DNS notes
 
