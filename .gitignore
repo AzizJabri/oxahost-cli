@@ -1,0 +1,21 @@
+# Build output
+/oxahost
+/oxahost.exe
+/bin/
+/dist/
+*.test
+*.out
+
+# Secrets: never commit credentials or captured sessions
+.env
+.env.*
+session.json
+browser-profile/
+
+# Editors
+.idea/
+.vscode/
+.DS_Store
+
+# HostBill API spec exported from the client area (not ours to redistribute)
+api-spec/
