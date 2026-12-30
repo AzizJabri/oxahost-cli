@@ -20,6 +20,7 @@ func (a *app) dnsCmd() *cobra.Command {
 		&cobra.Command{Use: "types DOMAIN", Short: "Record types supported by the registrar DNS editor (User API only)",
 			Args: cobra.ExactArgs(1), RunE: a.dnsTypes},
 		a.dnsAddCmd(), a.dnsUpdateCmd(), a.dnsSetCmd(), a.dnsDeleteCmd(),
+		a.dnsBackupCmd(), a.dnsRestoreCmd(),
 	)
 	return cmd
 }
@@ -33,7 +34,12 @@ func (a *app) records(ctx context.Context, domain, backend string) (recordManage
 		if backend != "auto" {
 			return nil, model.Errorf(model.ErrNotSupported, "--backend only applies to User API logins (`oxahost login --api`)")
 		}
-		return p.Records(ctx, domain)
+		rm, err := p.Records(ctx, domain)
+		if err != nil {
+			return nil, err
+		}
+		a.autoBackup(rm)
+		return rm, nil
 	}
 	return acc.(*hostbill.Client).Records(ctx, domain, backend)
 }

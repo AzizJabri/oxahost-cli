@@ -38,6 +38,7 @@ const (
 var argumentHelp = map[string]string{
 	"DOMAIN":     "domain name, e.g. example.com",
 	"RECORD_ID":  "id shown by `oxahost dns list`",
+	"FILE":       "a backup file, or the name of an automatic backup",
 	"NAME":       "domain name to look up, e.g. example.com",
 	"NAMESERVER": "nameservers, e.g. ns1.example.com ns2.example.com",
 }
