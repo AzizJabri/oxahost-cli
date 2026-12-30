@@ -1,0 +1,42 @@
+name: Install scripts
+
+# Installs the latest release with install.sh and install.ps1. Also runs after
+# each release, against the files just published.
+on:
+  push:
+    branches: [main]
+    paths: [install.sh, install.ps1, scripts/test-install.*, .github/workflows/install.yml]
+  pull_request:
+    paths: [install.sh, install.ps1, scripts/test-install.*, .github/workflows/install.yml]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.os == 'ubuntu-latest'
+        run: shellcheck install.sh scripts/test-install.sh
+      - run: sh scripts/test-install.sh
+      - name: Test on Alpine (BusyBox, wget instead of curl)
+        if: matrix.os == 'ubuntu-latest'
+        run: docker run --rm -v "$PWD:/repo:ro" alpine sh /repo/scripts/test-install.sh
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Windows PowerShell 5.1
+        shell: powershell
+        run: ./scripts/test-install.ps1 -TestPath
+      - name: PowerShell 7
+        shell: pwsh
+        run: ./scripts/test-install.ps1 -TestPath
