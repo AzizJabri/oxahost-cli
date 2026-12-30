@@ -8,16 +8,42 @@ domains and DNS records from your terminal, without the web panel.
 
 ## Install
 
-You need [Go](https://go.dev/dl/) to build it. In a clone of the repository:
+`oxahost` is a single file with nothing else to install. Only `oxahost login`
+needs a browser: Chrome, Edge, Brave or Chromium.
 
-```bash
-go install ./cmd/oxahost
+**Windows** (PowerShell):
+
+```powershell
+$dir = "$env:LOCALAPPDATA\Programs\oxahost"
+$arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "amd64" }
+Invoke-WebRequest -UseBasicParsing "https://github.com/AzizJabri/oxahost-cli/releases/latest/download/oxahost_windows_$arch.zip" -OutFile "$env:TEMP\oxahost.zip"
+Expand-Archive "$env:TEMP\oxahost.zip" $dir -Force
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$dir", "User")
 ```
 
-That puts a single `oxahost` binary in `~/go/bin` (add it to your `PATH`), with
-nothing else to install. For a smaller one: `go install -trimpath -ldflags "-s -w" ./cmd/oxahost`.
+Then open a new terminal. To update, run the first four lines again.
 
-`oxahost login` also needs Chrome, Edge, Brave or Chromium.
+**Linux and macOS**:
+
+```bash
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+mkdir -p ~/.local/bin
+curl -fsSL "https://github.com/AzizJabri/oxahost-cli/releases/latest/download/oxahost_${os}_${arch}.tar.gz" | tar -xz -C ~/.local/bin oxahost
+```
+
+`~/.local/bin` must be on your `PATH`. Run it again to update.
+
+**With [Go](https://go.dev/dl/)**, on any system:
+
+```bash
+go install github.com/AzizJabri/oxahost-cli/cmd/oxahost@latest
+```
+
+Or download a file yourself from the
+[releases page](https://github.com/AzizJabri/oxahost-cli/releases), which also has
+`checksums.txt`. The files are not signed, so Windows or macOS may warn about one
+downloaded with a browser.
 
 ## Logging in
 
@@ -145,6 +171,9 @@ invoices, is left out on purpose.
 ```bash
 go vet ./... && go test ./...
 ```
+
+Pushing a tag like `v0.2.0` runs the tests and publishes a release with binaries
+for Windows, Linux and macOS.
 
 | Package | |
 |---|---|
