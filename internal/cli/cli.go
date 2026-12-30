@@ -127,7 +127,7 @@ func (a *app) rootCmd() *cobra.Command {
 		fromEnv(cmd, "base-url", "OXAHOST_BASE_URL")
 		fromEnv(cmd, "portal-url", "OXAHOST_PORTAL_URL")
 	}
-	root.AddCommand(a.loginCmd(), a.logoutCmd(), a.whoamiCmd(), a.domainsCmd())
+	root.AddCommand(a.loginCmd(), a.logoutCmd(), a.whoamiCmd(), a.domainsCmd(), a.dnsCmd())
 	return root
 }
 
