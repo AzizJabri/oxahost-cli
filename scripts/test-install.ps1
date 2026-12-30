@@ -65,6 +65,7 @@ try {
             $bytes = [Text.Encoding]::ASCII.GetBytes($text)
             $c.Response.OutputStream.Write($bytes, 0, $bytes.Length)
             $c.Response.Close()
+            if ($c.Request.Url.AbsolutePath -eq '/stop') { $server.Stop(); return }
         }
     }
     try {
@@ -76,7 +77,13 @@ try {
         Check 'refuses a wrong checksum' ((InstallError) -match 'checksum of .* is wrong')
         Check 'keeps the old file then' ((Get-Content $exe) -eq 'old')
     }
-    finally { $env:OXAHOST_DOWNLOAD_URL = $null; Stop-Job $mirror; Remove-Job -Force $mirror }
+    finally {
+        $env:OXAHOST_DOWNLOAD_URL = $null
+        # Asked to stop, as Stop-Job would wait minutes for the blocked server. It
+        # may close the connection before it answers.
+        try { Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$port/stop" | Out-Null } catch { }
+        Wait-Job $mirror -Timeout 20 | Remove-Job -Force
+    }
 
     Remove-Item -Recurse $dir
     foreach ($percent in 20, 50, 80, 99) {
@@ -110,6 +117,6 @@ try {
     }
 }
 finally {
-    foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable("OXAHOST_$name", $saved[$name]) }
+    foreach ($name in $saved.Keys) { Set-Item "env:OXAHOST_$name" $saved[$name] }
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 }
