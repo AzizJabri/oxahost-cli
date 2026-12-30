@@ -80,7 +80,8 @@
                 $key.SetValue('Path', (@($path.TrimEnd(';'), $dir) | Where-Object { $_ }) -join ';', $kind)
                 # Setting any variable this way tells running programs to reload the environment.
                 [Environment]::SetEnvironmentVariable('OXAHOST_INSTALLER', '1', 'User')
-                [Environment]::SetEnvironmentVariable('OXAHOST_INSTALLER', $null, 'User')
+                # Not $null, which PowerShell passes as '': newer versions then keep an empty variable.
+                [Environment]::SetEnvironmentVariable('OXAHOST_INSTALLER', [NullString]::Value, 'User')
                 Write-Host 'Added it to your PATH. Terminals that are already open need a restart, except this one.'
             }
         }

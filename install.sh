@@ -102,7 +102,7 @@ main() {
 	mkdir -p "$dir" || fail "could not create $dir"
 	# Copied next to its final place and tried there, then moved over an old version
 	# in one step: a failure leaves the old version as it was.
-	cp "$tmp/oxahost" "$new" && chmod 755 "$new" || fail "could not write to $dir"
+	{ cp "$tmp/oxahost" "$new" && chmod 755 "$new"; } || fail "could not write to $dir"
 	installed=$("$new" --version) || fail "the downloaded program does not run on this system"
 	mv -f "$new" "$dir/oxahost" || fail "could not write to $dir"
 	echo "Installed $installed in $dir"
